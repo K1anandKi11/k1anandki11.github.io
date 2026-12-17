@@ -101,7 +101,6 @@ aside .side-h::before{content:'$ ';color:var(--orange)}
 .profile .ava{width:60px;height:60px;margin:0 auto 12px;border:1px solid var(--amber);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--amber);box-shadow:inset 0 0 18px rgba(250,189,47,.08);transition:box-shadow .3s,transform .3s}
 .profile:hover .ava{box-shadow:inset 0 0 26px rgba(250,189,47,.18),0 0 14px var(--glow)}
 .profile .nm{color:var(--fg);font-weight:700;font-size:14px}
-.profile .ttl{color:var(--dim);font-size:11px;margin-top:4px}
 .profile .bio-s{color:var(--dim);font-size:11.5px;line-height:1.7;margin-top:12px;text-align:left}
 .cat a,.flink a{display:flex;justify-content:space-between;color:var(--dim);padding:5px 0;transition:color .2s,padding .2s}
 .cat a:hover,.flink a:hover{color:var(--amber);padding-left:5px}
@@ -186,6 +185,8 @@ aside .side-h::before{content:'$ ';color:var(--orange)}
 .heat .grid{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}
 .heat .grid i{aspect-ratio:1;display:block;opacity:0;transform:scale(.4);transition:opacity .32s,transform .32s}
 .heat .grid i.on{opacity:1;transform:none}
+.heat .grid i.void.on{opacity:.22}
+.heat .grid i:hover{outline:1px solid var(--amber);outline-offset:1px}
 .heat .grid i.h1{background:var(--h1)}.heat .grid i.h2{background:var(--h2)}.heat .grid i.h3{background:var(--h3)}.heat .grid i.h4{background:var(--h4)}.heat .grid i.h5{background:var(--h5)}
 .heat .legend{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--dark);margin-top:9px;justify-content:flex-end}
 .heat .legend i{width:9px;height:9px;display:block}
@@ -335,7 +336,6 @@ aside .side-h::before{content:'$ ';color:var(--orange)}
 .ac-top .ava{width:52px;height:52px;display:flex;align-items:center;justify-content:center;border:1px solid var(--amber);color:var(--amber);font-size:20px}
 .ac-id{display:flex;flex-direction:column}
 .ac-id b{color:var(--fg);font-size:16px}
-.ac-id small{color:var(--dim);font-size:11px;margin-top:3px}
 .ac-bio{color:var(--dim);font-size:13px;line-height:1.9;margin:18px 0}
 .ac-stats{display:flex;gap:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--dark)}
 .ac-stats b{color:var(--amber);font-size:16px;margin-right:3px}

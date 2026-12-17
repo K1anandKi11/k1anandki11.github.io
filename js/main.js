@@ -71,18 +71,48 @@
     tick(); setInterval(tick, 1000);
   }
 
-  // 热力图逐格点亮
+  // 贡献热力：按真实文章日期映射到过去 20 周（7 行=星期，20 列=周，与 GitHub 贡献图一致）
   var heat = $('heat');
   if (heat) {
-    var levels = ['h1','h2','h3','h4','h5'];
-    for (var j = 0; j < 140; j++) {
-      var x = Math.sin(j * 12.9898 + 7) * 43758.5453; x = x - Math.floor(x);
-      var lv = x < .42 ? 0 : x < .68 ? 1 : x < .84 ? 2 : x < .94 ? 3 : 4;
-      var cell = document.createElement('i'); cell.className = levels[lv]; heat.appendChild(cell);
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var endSun = new Date(today); endSun.setDate(endSun.getDate() - endSun.getDay()); // 本周周日
+    var start = new Date(endSun); start.setDate(start.getDate() - 19 * 7);          // 往前 19 周
+
+    var keyOf = function (d) {
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    };
+    // 真实文章按天计数（p.d 形如 2026.12.17）
+    var byDay = {};
+    (window.__POSTS__ || []).forEach(function (p) {
+      var m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(p.d || '');
+      if (!m) return;
+      var k = m[1] + '-' + m[2] + '-' + m[3];
+      byDay[k] = (byDay[k] || 0) + 1;
+    });
+
+    var cells = [], inWindow = 0;
+    // grid 按行填充：row=星期几(0=日)，col=第几周(0..19)
+    for (var row = 0; row < 7; row++) {
+      for (var col = 0; col < 20; col++) {
+        var d = new Date(start); d.setDate(d.getDate() + col * 7 + row);
+        var key = keyOf(d), future = d.getTime() > today.getTime();
+        var n = future ? 0 : (byDay[key] || 0);
+        if (!future) inWindow += n;
+        // 0 篇=h1(空)，1=h2，2=h3，3=h4，>=4=h5
+        var lv = n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : 4;
+        var cell = document.createElement('i');
+        cell.className = 'h' + (lv + 1) + (future ? ' void' : '');
+        cell.title = key.replace(/-/g, '.') + ' · ' + (future ? '未到' : n + ' 篇');
+        heat.appendChild(cell);
+        cells.push(cell);
+      }
     }
-    $$('i', heat).forEach(function (c, k) {
+    // 逐格点亮，保留原有动效
+    cells.forEach(function (c, k) {
       setTimeout(function () { c.classList.add('on'); }, 260 + k * 5);
     });
+    var cap = $('heatCap');
+    if (cap) cap.textContent = '过去 20 周 · ' + inWindow + ' 篇';
   }
 
   // 漂浮微光点
