@@ -1,0 +1,460 @@
+/* ============================================================
+   TERMINAL THEME — 终端风全局样式
+   作者: Kian  |  适用于 Hexo + Butterfly
+   说明: 本文件通过 _config.butterfly.yml 的 inject.head 注入，
+         不改动主题源码，升级主题不会丢失。
+   ============================================================ */
+
+:root {
+  --term-bg: #1d2021;
+  --term-bg-soft: #282828;
+  --term-fg: #b8bb26;
+  --term-fg-dim: #928959;
+  --term-fg-dark: #665c54;
+  --term-amber: #fabd2f;
+  --term-cyan: #83a598;
+  --term-border: #504945;
+  --term-glow: 0 0 6px rgba(184, 187, 38, .45);
+  --term-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+
+/* ---------- 基础：全局字体与配色 ---------- */
+html, body {
+  background: var(--term-bg) !important;
+  font-family: var(--term-mono) !important;
+}
+
+body {
+  color: var(--term-fg) !important;
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: .2px;
+}
+
+/* ============================================================
+   强制覆盖 Butterfly 明暗两套主题变量 → 全站终端黑绿
+   同时作用于 :root(亮色) 与 [data-theme='dark'](暗色)
+   ============================================================ */
+:root, [data-theme='dark'], [data-theme='light'] {
+  --global-bg: var(--term-bg);
+  --card-bg: var(--term-bg-soft);
+  --sidebar-bg: #060a06;
+  --sidebar-menu-bg: #060a06;
+  --search-bg: #060a06;
+  --font-color: var(--term-fg);
+  --font-black: var(--term-fg);
+  --font-white: var(--term-fg);
+  --text-highlight-color: var(--term-fg);
+  --card-meta: var(--term-fg-dim);
+  --light-grey: var(--term-fg-dark);
+  --dark-grey: var(--term-fg-dim);
+  --white: var(--term-fg);
+  --blockquote-color: var(--term-fg-dim);
+  --blockquote-bg: rgba(184, 187, 38, .06);
+  --hr-border: var(--term-border);
+  --hr-before-color: var(--term-fg-dim);
+  --card-box-shadow: 0 0 12px rgba(184, 187, 38, .08);
+  --card-hover-box-shadow: 0 0 18px rgba(184, 187, 38, .18);
+  --tab-button-bg: #060a06;
+  --tab-button-color: var(--term-fg);
+  --tab-button-hover-bg: var(--term-fg);
+  --tab-button-active-bg: var(--term-fg-dark);
+  --mark-bg: rgba(184, 187, 38, .2);
+  --zoom-bg: #060a06;
+  --default-bg-color: var(--term-fg);
+  --headline-presudo: var(--term-fg-dim);
+}
+
+/* 强制明亮模式下的正文/标题文字也是荧光绿（覆盖主题写死的 #1F2D3D / #4C4948） */
+body, .post-content, .post-content p, .post-content li,
+.card, .card-info, .aside-content, #aside-content,
+.site-name, .post-title, .article-title, h1, h2, h3, h4, h5, h6,
+#footer, #page-header h1, .page-title {
+  color: var(--term-fg) !important;
+}
+
+::selection {
+  background: var(--term-fg) !important;
+  color: var(--term-bg) !important;
+  text-shadow: none !important;
+}
+
+/* ---------- CRT 扫描线 + 暗角覆盖层 ---------- */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, .16) 3px,
+      rgba(0, 0, 0, .16) 4px
+    ),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .55) 100%);
+  animation: crt-flicker 6s infinite;
+}
+
+@keyframes crt-flicker {
+  0%, 96%, 100% { opacity: 1; }
+  97% { opacity: .82; }
+  98% { opacity: 1; }
+  99% { opacity: .9; }
+}
+
+/* 极淡的全局文字辉光 */
+#content-inner, #page-header, #footer {
+  text-shadow: 0 0 4px rgba(184, 187, 38, .22);
+}
+
+/* ---------- 去掉所有圆角 ---------- */
+.card,
+.post-card,
+.tag, .tag-cloud-tag,
+.btn, button,
+input, textarea,
+blockquote,
+#page-header,
+code, pre,
+img,
+.tag_share,
+.pagination,
+.social-icon,
+.friend-link-item,
+ card {
+  border-radius: 0 !important;
+}
+
+/* ---------- 导航栏 ---------- */
+#nav, #nav.fixed {
+  background: rgba(8, 12, 8, .92) !important;
+  border-bottom: 1px solid var(--term-border) !important;
+  backdrop-filter: blur(4px);
+}
+
+#nav a,
+#nav .navbar-nav a,
+#nav .menu-nav a {
+  color: var(--term-fg) !important;
+  font-family: var(--term-mono) !important;
+  text-shadow: var(--term-glow);
+}
+
+#nav a:hover,
+#nav .active a {
+  color: var(--term-bg) !important;
+  background: var(--term-fg) !important;
+  text-shadow: none !important;
+}
+
+#nav .site-name, #nav .site-name a {
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+#nav .site-name::before {
+  content: '> ';
+  color: var(--term-amber);
+}
+
+/* logo 图片隐藏，改用文字（site-name 已是标题） */
+#nav .site-logo,
+#nav .site-icon,
+#nav #blog-info img {
+  display: none !important;
+}
+
+/* 导航内所有图标统一成暖棕主题色，避免原始蓝紫色跳脱 */
+#nav i,
+#nav .fa-fw,
+#nav .site-page i,
+#nav #search-button i,
+#nav #toggle-menu i {
+  color: var(--term-fg) !important;
+  text-shadow: 0 0 5px rgba(184, 187, 38, .4);
+}
+
+/* ---------- 页面 header（关闭 banner 后） ---------- */
+#page-header {
+  background: var(--term-bg) !important;
+  border-bottom: 1px dashed var(--term-border);
+}
+
+#page-header.not-top-img {
+  min-height: 80px;
+}
+
+/* 文章/页面标题 SEO 行 */
+#page-header h1.title-seo,
+#page-header #page-site-info h1 {
+  color: var(--term-fg) !important;
+  text-shadow: var(--term-glow);
+  font-family: var(--term-mono) !important;
+}
+
+/* ---------- 首页终端窗口 HERO ---------- */
+/* 作为 #content-inner 的第一个子元素，横跨左右两栏，占据首屏 */
+.term-hero {
+  /* 兼容 flex 与 grid 两种父容器，强制独占整行并排到最前 */
+  grid-column: 1 / -1;
+  order: -1;
+  flex: 0 0 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(100vh - 60px);
+  padding: 40px 24px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(184, 187, 38, .05), transparent 60%),
+    var(--term-bg);
+}
+
+.term-window {
+  width: 100%;
+  max-width: 780px;
+  background: rgba(4, 8, 4, .92);
+  border: 1px solid var(--term-border);
+  box-shadow:
+    0 0 0 1px rgba(184, 187, 38, .08),
+    0 0 28px rgba(184, 187, 38, .12),
+    inset 0 0 40px rgba(184, 187, 38, .03);
+  overflow: hidden;
+  font-family: var(--term-mono);
+  position: relative;
+}
+
+.term-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #32302f;
+  border-bottom: 1px solid var(--term-border);
+  color: var(--term-fg-dim);
+  font-size: 13px;
+  user-select: none;
+}
+
+.term-dot {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  border: 1px solid var(--term-fg-dim);
+}
+.term-dot.d1 { background: var(--term-amber); border-color: var(--term-amber); }
+.term-dot.d2 { background: var(--term-fg-dim); }
+.term-dot.d3 { background: var(--term-fg-dark); }
+
+.term-title {
+  flex: 1;
+  text-align: center;
+  color: var(--term-fg-dim);
+  letter-spacing: .5px;
+}
+
+.term-body {
+  padding: 22px 24px 26px;
+  min-height: 260px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.term-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 1.9em;
+  line-height: 1.9;
+}
+
+.term-seg.prompt { color: var(--term-fg-dim); }
+.term-seg.cmd    { color: var(--term-cyan); text-shadow: 0 0 6px rgba(131, 165, 152, .4); }
+.term-seg.out    { color: var(--term-fg); text-shadow: var(--term-glow); }
+.term-seg.accent { color: var(--term-amber); text-shadow: 0 0 6px rgba(250, 189, 47, .4); }
+.term-seg.dim    { color: var(--term-fg-dark); }
+
+.term-cursor {
+  display: inline-block;
+  width: 9px;
+  height: 1.05em;
+  background: var(--term-fg);
+  vertical-align: -.15em;
+  box-shadow: var(--term-glow);
+  animation: term-blink 1s step-end infinite;
+}
+
+@keyframes term-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.term-hint {
+  margin-top: 16px;
+  color: var(--term-fg-dark);
+  font-size: 12px;
+}
+
+/* ---------- 卡片 / 文章列表 ---------- */
+.card,
+.post-card {
+  background: var(--term-bg-soft) !important;
+  border: 1px solid var(--term-border) !important;
+  box-shadow: none !important;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.card:hover,
+.post-card:hover {
+  border-color: var(--term-fg) !important;
+  box-shadow: 0 0 14px rgba(184, 187, 38, .18) !important;
+}
+
+/* ---------- 文章正文标题加 $ 前缀 ---------- */
+.post-content h1::before,
+.post-content h2::before,
+.post-content h3::before,
+.post-content h4::before,
+.post-content h5::before,
+.post-content h6::before {
+  content: '$ ';
+  color: var(--term-fg-dim);
+  text-shadow: var(--term-glow);
+}
+
+.post-content h1, .post-content h2, .post-content h3,
+.post-content h4, .post-content h5, .post-content h6 {
+  color: var(--term-fg) !important;
+  font-family: var(--term-mono) !important;
+  text-shadow: var(--term-glow);
+  border-bottom: 1px dashed var(--term-border);
+  padding-bottom: 6px;
+}
+
+.post-content p, .post-content li {
+  color: var(--term-fg) !important;
+}
+
+/* 链接 */
+a {
+  color: var(--term-fg) !important;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--term-fg-dim);
+}
+a:hover {
+  color: var(--term-bg) !important;
+  background: var(--term-fg) !important;
+  border-bottom-color: var(--term-fg) !important;
+  text-shadow: none !important;
+}
+
+/* ---------- 代码块 终端化 ---------- */
+figure.highlight,
+pre,
+pre code {
+  background: #1d2021 !important;
+  border: 1px solid var(--term-border) !important;
+  color: var(--term-fg) !important;
+  font-family: var(--term-mono) !important;
+  text-shadow: 0 0 3px rgba(184, 187, 38, .3);
+}
+
+code {
+  background: #32302f !important;
+  color: var(--term-amber) !important;
+  border: 1px solid var(--term-border);
+}
+
+/* 行号 */
+.highlight .gutter,
+.highlight .line-number {
+  color: var(--term-fg-dark) !important;
+  border-right: 1px solid var(--term-border) !important;
+}
+
+/* ---------- 引用块 ---------- */
+blockquote {
+  background: #0a140a !important;
+  border-left: 3px solid var(--term-fg) !important;
+  color: var(--term-fg-dim) !important;
+}
+blockquote::before {
+  color: var(--term-fg);
+}
+
+/* ---------- 标签 / 分类 / 按钮 ---------- */
+.tag, .tag-cloud-tag, .post-meta--tag a, .categories-card a {
+  background: transparent !important;
+  border: 1px solid var(--term-border) !important;
+  color: var(--term-fg) !important;
+}
+.tag:hover, .tag-cloud-tag:hover {
+  background: var(--term-fg) !important;
+  color: var(--term-bg) !important;
+}
+
+.btn {
+  background: transparent !important;
+  border: 1px solid var(--term-fg) !important;
+  color: var(--term-fg) !important;
+}
+.btn:hover {
+  background: var(--term-fg) !important;
+  color: var(--term-bg) !important;
+}
+
+/* ---------- 分页 ---------- */
+.pagination .page-number,
+.pagination a,
+.pagination .current {
+  border: 1px solid var(--term-border) !important;
+  background: transparent !important;
+  color: var(--term-fg) !important;
+}
+.pagination .current {
+  background: var(--term-fg) !important;
+  color: var(--term-bg) !important;
+}
+
+/* ---------- 页脚 ---------- */
+#footer {
+  background: var(--term-bg) !important;
+  border-top: 1px dashed var(--term-border);
+  color: var(--term-fg-dim) !important;
+  font-family: var(--term-mono) !important;
+}
+#footer a { color: var(--term-fg) !important; }
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--term-bg); }
+::-webkit-scrollbar-thumb {
+  background: var(--term-fg-dark);
+  border: 1px solid var(--term-border);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--term-fg-dim); }
+
+/* ---------- 回到顶部 / 工具按钮 ---------- */
+#go-up, .tool-button {
+  background: var(--term-bg) !important;
+  border: 1px solid var(--term-border) !important;
+  color: var(--term-fg) !important;
+}
+
+/* ---------- 侧栏 ---------- */
+#aside-content .card {
+  background: var(--term-bg-soft) !important;
+}
+#aside-content .card-info .author-name {
+  color: var(--term-fg) !important;
+  font-weight: 700;
+}
+
+/* ---------- 降低动画（无障碍） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .crt-overlay { animation: none; }
+  .term-cursor { animation: none; opacity: 1; }
+  * { scroll-behavior: auto !important; }
+}

@@ -1,1026 +1,342 @@
-document.addEventListener('DOMContentLoaded', () => {
-  let headerContentWidth, $nav
-  let mobileSidebarOpen = false
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-  // rightsideScrollPercent
-  let goUpElement = null
-  let scrollPercentElement = null
+  /* ================= 通用：入场 / 微光 / 数字 / 时钟 / 日历 / 热力图 ================= */
 
-  const adjustMenu = init => {
-    let hideMenuIndex = false
+  // 错落入场
+  var items = $$('.bar,.nav,.widget,.bio,.section,.page-box,.foot');
+  items.forEach(function (el, i) {
+    el.classList.add('rise');
+    el.style.animationDelay = (i * 0.035).toFixed(3) + 's';
+  });
 
-    if (init) {
-      const blogInfoWidth = Array.from(document.querySelector('#blog-info > a').children).reduce((w, i) => w + i.offsetWidth, 0)
-      const menusWidth = Array.from(document.getElementById('menus').children).reduce((w, i) => w + i.offsetWidth, 0)
-      headerContentWidth = blogInfoWidth + menusWidth
-      $nav = document.getElementById('nav')
+  // 统计数字滚动
+  $$('.stats .num').forEach(function (n) {
+    var raw = n.textContent, target = parseInt(raw, 10);
+    if (isNaN(target)) return;
+    var pad2 = raw.length === 2 && raw.charAt(0) === '0';
+    var t0 = null, dur = 900;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      var v = Math.round(target * e);
+      n.textContent = pad2 && v < 10 ? '0' + v : String(v);
+      if (k < 1) requestAnimationFrame(step); else n.textContent = raw;
     }
+    n.textContent = pad2 ? '00' : '0';
+    requestAnimationFrame(step);
+    setTimeout(function () { n.textContent = raw; }, 1200);
+  });
 
-    hideMenuIndex = window.innerWidth <= 768 || headerContentWidth > $nav.offsetWidth - 120
-
-    requestAnimationFrame(() => {
-      $nav.classList.toggle('hide-menu', hideMenuIndex)
-    })
+  // 一言：每次刷新随机一句，且不与上一次重复
+  var quoteEl = $('quoteText');
+  if (quoteEl) {
+    var QUOTES = [
+      '保持好奇，保持深耕。<br>把时间花在让你变强的事情上。',
+      '读过的书会忘，踩过的坑不会。<br>所以多动手，少空想。',
+      '慢就是快。<br>把一件事做透，胜过十件事做过。',
+      '今天的笔记，是明天自己的答案。<br>写下来，就算存档成功。',
+      '别急着找捷径。<br>先搞清楚它为什么会这样。',
+      '所有的「突然懂了」，<br>都是长期盯着同一个问题的结果。',
+      '漏洞不在工具里，在思路的缝隙里。<br>换个角度再看一遍。',
+      '保持输出，比保持完美更重要。<br>先写，再改。',
+      '把复杂的东西讲清楚，<br>才算真的学会。',
+      '好奇心是最好的调试器。<br>再问一个为什么。',
+      '不积跬步，无以至千里。<br>今天也往前挪一点。',
+      '记录不是为了展示，<br>是为了让未来的自己少走弯路。',
+      '保持耐心，保持手感。<br>手感是练出来的，不是等出来的。'
+    ];
+    var last = -1;
+    try { last = parseInt(localStorage.getItem('ma_quote_idx'), 10); } catch (e) {}
+    if (isNaN(last) || last < 0 || last >= QUOTES.length) last = -1;
+    var qi = Math.floor(Math.random() * QUOTES.length);
+    if (QUOTES.length > 1 && qi === last) qi = (qi + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
+    quoteEl.innerHTML = QUOTES[qi];
+    try { localStorage.setItem('ma_quote_idx', String(qi)); } catch (e) {}
   }
 
-  // 初始化header
-  const initAdjust = () => {
-    adjustMenu(true)
-    $nav.classList.add('show')
+  // 时钟
+  var clk = $('clk'), dt = $('dt');
+  if (clk && dt) {
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function tick() {
+      var d = new Date();
+      clk.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      var w = ['日','一','二','三','四','五','六'][d.getDay()];
+      dt.textContent = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + '  星期' + w;
+    }
+    tick(); setInterval(tick, 1000);
   }
 
-  // sidebar menus
-  const sidebarFn = {
-    open: () => {
-      btf.overflowPaddingR.add()
-      btf.animateIn(document.getElementById('menu-mask'), 'to_show 0.5s')
-      document.getElementById('sidebar-menus').classList.add('open')
-      mobileSidebarOpen = true
-    },
-    close: () => {
-      btf.overflowPaddingR.remove()
-      btf.animateOut(document.getElementById('menu-mask'), 'to_hide 0.5s')
-      document.getElementById('sidebar-menus').classList.remove('open')
-      mobileSidebarOpen = false
+  // 热力图逐格点亮
+  var heat = $('heat');
+  if (heat) {
+    var levels = ['h1','h2','h3','h4','h5'];
+    for (var j = 0; j < 140; j++) {
+      var x = Math.sin(j * 12.9898 + 7) * 43758.5453; x = x - Math.floor(x);
+      var lv = x < .42 ? 0 : x < .68 ? 1 : x < .84 ? 2 : x < .94 ? 3 : 4;
+      var cell = document.createElement('i'); cell.className = levels[lv]; heat.appendChild(cell);
     }
+    $$('i', heat).forEach(function (c, k) {
+      setTimeout(function () { c.classList.add('on'); }, 260 + k * 5);
+    });
   }
 
-  /**
-   * 首頁top_img底下的箭頭
-   */
-  const scrollDownInIndex = () => {
-    const handleScrollToDest = () => {
-      btf.scrollToDest(document.getElementById('content-inner').offsetTop, 300)
-    }
-
-    const $scrollDownEle = document.getElementById('scroll-down')
-    $scrollDownEle && btf.addEventListenerPjax($scrollDownEle, 'click', handleScrollToDest)
-  }
-
-  /**
-   * 代碼
-   * 只適用於Hexo默認的代碼渲染
-   */
-  const addHighlightTool = $article => {
-    const highLight = GLOBAL_CONFIG.highlight
-    if (!highLight) return
-
-    const { highlightCopy, highlightLang, highlightHeightLimit, highlightFullpage, highlightMacStyle, plugin } = highLight
-    const isHighlightShrink = GLOBAL_CONFIG_SITE.isHighlightShrink
-    const isShowTool = highlightCopy || highlightLang || isHighlightShrink !== undefined || highlightFullpage || highlightMacStyle
-    const isNotHighlightJs = plugin !== 'highlight.js'
-    const isPrismjs = plugin === 'prismjs'
-    const $figureHighlight = isNotHighlightJs
-      ? Array.from($article.querySelectorAll('code[class*="language-"]')).map(code => code.parentElement)
-      : $article.querySelectorAll('figure.highlight')
-
-    if (!((isShowTool || highlightHeightLimit) && $figureHighlight.length)) return
-
-    const highlightShrinkClass = isHighlightShrink === true ? 'closed' : ''
-    const highlightShrinkEle = isHighlightShrink !== undefined ? '<i class="fas fa-angle-down expand"></i>' : ''
-    const highlightCopyEle = highlightCopy ? '<i class="fas fa-paste copy-button"></i>' : ''
-    const highlightMacStyleEle = '<div class="macStyle"><div class="mac-close"></div><div class="mac-minimize"></div><div class="mac-maximize"></div></div>'
-    const highlightFullpageEle = highlightFullpage ? '<i class="fa-solid fa-up-right-and-down-left-from-center fullpage-button"></i>' : ''
-
-    const alertInfo = (ele, text) => {
-      if (GLOBAL_CONFIG.Snackbar !== undefined) {
-        btf.snackbarShow(text)
-      } else {
-        const newEle = document.createElement('div')
-        newEle.className = 'copy-notice'
-        newEle.textContent = text
-        document.body.appendChild(newEle)
-
-        const buttonRect = ele.getBoundingClientRect()
-        const scrollTop = window.pageYOffset || document.documentElement.scrollTop
-        const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft
-
-        // X-axis boundary check
-        const halfWidth = newEle.offsetWidth / 2
-        const centerLeft = buttonRect.left + scrollLeft + buttonRect.width / 2
-        const finalLeft = Math.max(halfWidth + 10, Math.min(window.innerWidth - halfWidth - 10, centerLeft))
-
-        // Show tooltip below button if too close to top
-        const normalTop = buttonRect.top + scrollTop - 40
-        const shouldShowBelow = buttonRect.top < 60 || normalTop < 10
-
-        const topValue = shouldShowBelow ? buttonRect.top + scrollTop + buttonRect.height + 10 : normalTop
-
-        newEle.style.cssText = `
-      top: ${topValue + 10}px;
-      left: ${finalLeft}px;
-      transform: translateX(-50%);
-      opacity: 0;
-      transition: opacity 0.3s ease, top 0.3s ease;
-    `
-
-        requestAnimationFrame(() => {
-          newEle.style.opacity = '1'
-          newEle.style.top = `${topValue}px`
-        })
-
-        setTimeout(() => {
-          newEle.style.opacity = '0'
-          newEle.style.top = `${topValue + 10}px`
-          setTimeout(() => {
-            newEle?.remove()
-          }, 300)
-        }, 800)
-      }
-    }
-
-    const copy = async (text, ctx) => {
-      try {
-        await navigator.clipboard.writeText(text)
-        alertInfo(ctx, GLOBAL_CONFIG.copy.success)
-      } catch (err) {
-        console.error('Failed to copy: ', err)
-        alertInfo(ctx, GLOBAL_CONFIG.copy.noSupport)
-      }
-    }
-
-    // click events
-    const highlightCopyFn = (ele, clickEle) => {
-      const $buttonParent = ele.parentNode
-      $buttonParent.classList.add('copy-true')
-      const preCodeSelector = isNotHighlightJs ? 'pre code' : 'table .code pre'
-      const codeElement = $buttonParent.querySelector(preCodeSelector)
-      if (!codeElement) return
-      copy(codeElement.innerText, clickEle)
-      $buttonParent.classList.remove('copy-true')
-    }
-
-    const highlightShrinkFn = ele => ele.classList.toggle('closed')
-
-    const codeFullpage = (item, clickEle) => {
-      const wrapEle = item.closest('figure.highlight')
-      const isFullpage = wrapEle.classList.toggle('code-fullpage')
-
-      document.body.style.overflow = isFullpage ? 'hidden' : ''
-      clickEle.classList.toggle('fa-down-left-and-up-right-to-center', isFullpage)
-      clickEle.classList.toggle('fa-up-right-and-down-left-from-center', !isFullpage)
-    }
-
-    const highlightToolsFn = e => {
-      const $target = e.target.classList
-      const currentElement = e.currentTarget
-      if ($target.contains('expand')) highlightShrinkFn(currentElement)
-      else if ($target.contains('copy-button')) highlightCopyFn(currentElement, e.target)
-      else if ($target.contains('fullpage-button')) codeFullpage(currentElement, e.target)
-    }
-
-    const expandCode = e => e.currentTarget.classList.toggle('expand-done')
-
-    // 獲取隱藏狀態下元素的真實高度
-    const getActualHeight = item => {
-      if (item.offsetHeight > 0) return item.offsetHeight
-
-      const clone = item.cloneNode(true)
-
-      clone.style.cssText = `
-        position: absolute !important;
-        visibility: hidden !important;
-        display: block !important;
-        left: 0 !important;
-        top: 0 !important;
-        pointer-events: none !important;
-        z-index: -1 !important;
-        margin: 0 !important;
-      `
-
-      item.parentNode.insertBefore(clone, item)
-      const height = clone.offsetHeight
-      clone.remove()
-      return height
-    }
-
-    const createEle = (lang, item) => {
-      const fragment = document.createDocumentFragment()
-
-      if (isShowTool) {
-        const hlTools = document.createElement('div')
-        hlTools.className = `highlight-tools ${highlightShrinkClass}`
-        hlTools.innerHTML = highlightMacStyleEle + highlightShrinkEle + lang + highlightCopyEle + highlightFullpageEle
-        btf.addEventListenerPjax(hlTools, 'click', highlightToolsFn)
-        fragment.appendChild(hlTools)
-      }
-
-      if (highlightHeightLimit && getActualHeight(item) > highlightHeightLimit + 30) {
-        const ele = document.createElement('div')
-        ele.className = 'code-expand-btn'
-        ele.innerHTML = '<i class="fas fa-angle-double-down"></i>'
-        btf.addEventListenerPjax(ele, 'click', expandCode)
-        fragment.appendChild(ele)
-      }
-
-      isNotHighlightJs ? item.parentNode.insertBefore(fragment, item) : item.insertBefore(fragment, item.firstChild)
-    }
-
-    $figureHighlight.forEach(item => {
-      let langName = ''
-      if (isNotHighlightJs) {
-        const newClassName = isPrismjs ? 'prismjs' : 'default'
-        btf.wrap(item, 'figure', { class: `highlight ${newClassName}` })
-      }
-
-      if (!highlightLang) {
-        createEle('', item)
-        return
-      }
-
-      if (isNotHighlightJs) {
-        langName = isPrismjs ? item.getAttribute('data-language') || 'Code' : item.querySelector('code').getAttribute('class').replace('language-', '')
-      } else {
-        langName = item.getAttribute('class').split(' ')[1]
-        if (langName === 'plain' || langName === undefined) langName = 'Code'
-      }
-      createEle(`<div class="code-lang">${langName}</div>`, item)
-    })
-  }
-
-  /**
-   * PhotoFigcaption
-   */
-  const addPhotoFigcaption = $article => {
-    if (!GLOBAL_CONFIG.isPhotoFigcaption) return
-    $article.querySelectorAll('img').forEach(item => {
-      const altValue = item.title || item.alt
-      if (!altValue) return
-      const ele = document.createElement('div')
-      ele.className = 'img-alt text-center'
-      ele.textContent = altValue
-      item.insertAdjacentElement('afterend', ele)
-    })
-  }
-
-  /**
-   * Lightbox
-   */
-  const runLightbox = $article => {
-    btf.loadLightbox($article.querySelectorAll('img:not(.no-lightbox)'))
-  }
-
-  /**
-   * justified-gallery 圖庫排版
-   */
-
-  const fetchUrl = async url => {
-    try {
-      const response = await fetch(url)
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      return await response.json()
-    } catch (error) {
-      console.error('Failed to fetch URL:', error)
-      throw error
+  // 漂浮微光点
+  var sparks = $('sparks');
+  if (sparks) {
+    for (var s = 0; s < 18; s++) {
+      var sp = document.createElement('span');
+      sp.className = 'spark';
+      sp.style.left = (Math.random() * 100).toFixed(2) + '%';
+      sp.style.bottom = (-10 - Math.random() * 30).toFixed(2) + 'px';
+      var dur = 12 + Math.random() * 14;
+      sp.style.animationDuration = dur.toFixed(2) + 's';
+      sp.style.animationDelay = (-Math.random() * dur).toFixed(2) + 's';
+      var sz = 1.5 + Math.random() * 1.8;
+      sp.style.width = sz.toFixed(1) + 'px';
+      sp.style.height = sz.toFixed(1) + 'px';
+      sparks.appendChild(sp);
     }
   }
 
-  const runJustifiedGallery = (container, data, config) => {
-    const { isButton, tabs } = config
-    const limit = Math.max(1, Number(config.limit) || 20)
-    const firstLimit = Math.max(1, Number(config.firstLimit) || limit)
+  /* ================= 首页：列表 / 搜索 / 翻页 / 覆盖层详情 ================= */
+  var POSTS = window.__POSTS__ || [];
+  var listEl = $('postList');
 
-    const dataLength = data.length
-    const maxGroupKey = dataLength
-      ? Math.ceil(Math.max(0, dataLength - firstLimit) / limit) + 1
-      : 0
-
-    // Gallery configuration
-    const igConfig = {
-      gap: 5,
-      isConstantSize: true,
-      sizeRange: [150, 600],
-      // useResizeObserver: true,
-      // observeChildren: true,
-      useTransform: true
-      // useRecycle: false
-    }
-
-    const ig = new InfiniteGrid.JustifiedInfiniteGrid(container, igConfig)
-    let isLayoutHidden = false
-
-    // Utility functions
-    const sanitizeString = str => String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-
-    const createImageItem = item => {
-      const alt = item.alt ? `alt="${sanitizeString(item.alt)}"` : ''
-      const title = item.title ? `title="${sanitizeString(item.title)}"` : ''
-      const url = item.url ? sanitizeString(item.url) : ''
-      return `<div class="item">
-        <img src="${url}" data-grid-maintained-target="true" ${alt} ${title} />
-      </div>`
-    }
-
-    const getItems = (nextGroupKey, count, isFirst = false) => {
-      const startIndex = isFirst ? (nextGroupKey - 1) * count : (nextGroupKey - 2) * count + firstLimit
-      return data.slice(startIndex, startIndex + count).map(createImageItem)
-    }
-
-    // Load more button
-    const addLoadMoreButton = container => {
-      const button = document.createElement('button')
-      button.innerHTML = `${GLOBAL_CONFIG.infinitegrid.buttonText}<i class="fa-solid fa-arrow-down"></i>`
-
-      button.addEventListener('click', () => {
-        button.remove()
-        btf.setLoading.add(container)
-        appendItems(ig.getGroups().length + 1, limit)
-      }, { once: true })
-
-      container.insertAdjacentElement('afterend', button)
-    }
-
-    const appendItems = (nextGroupKey, count, isFirst) => {
-      ig.append(getItems(nextGroupKey, count, isFirst), nextGroupKey)
-    }
-
-    // Event handlers
-    const handleRenderComplete = e => {
-      if (tabs) {
-        const parentNode = container.parentNode
-        if (isLayoutHidden) {
-          parentNode.style.visibility = 'visible'
-        }
-        if (container.offsetHeight === 0) {
-          parentNode.style.visibility = 'hidden'
-          isLayoutHidden = true
-        }
-      }
-
-      const { updated, isResize, mounted } = e
-      if (!updated.length || !mounted.length || isResize) return
-
-      btf.loadLightbox(container.querySelectorAll('img:not(.medium-zoom-image)'))
-
-      if (ig.getGroups().length === maxGroupKey) {
-        btf.setLoading.remove(container)
-        !tabs && ig.off('renderComplete', handleRenderComplete)
-        return
-      }
-
-      if (isButton) {
-        btf.setLoading.remove(container)
-        addLoadMoreButton(container)
-      }
-    }
-
-    const handleRequestAppend = btf.debounce(e => {
-      const nextGroupKey = (+e.groupKey || 0) + 1
-
-      if (nextGroupKey === 1) appendItems(nextGroupKey, firstLimit, true)
-      else appendItems(nextGroupKey, limit)
-
-      if (nextGroupKey === maxGroupKey) ig.off('requestAppend', handleRequestAppend)
-    }, 300)
-
-    btf.setLoading.add(container)
-    ig.on('renderComplete', handleRenderComplete)
-
-    if (isButton && dataLength) {
-      appendItems(1, firstLimit, true)
-    } else if (dataLength) {
-      ig.on('requestAppend', handleRequestAppend)
-      ig.renderItems()
-    } else {
-      btf.setLoading.remove(container)
-    }
-
-    btf.addGlobalFn('pjaxSendOnce', () => ig.destroy())
+  // 阅读进度 + 目录高亮（覆盖层 & 独立页通用）—— 目录项动态取
+  function bindScroll(scrollEl) {
+    if (!scrollEl) return;
+    scrollEl.addEventListener('scroll', function () {
+      var max = scrollEl.scrollHeight - scrollEl.clientHeight;
+      var pct = max > 0 ? (scrollEl.scrollTop / max * 100) : 100;
+      var pctRound = Math.round(pct);
+      var p = $('prog'); if (p) p.style.width = pct.toFixed(1) + '%';
+      var pp = $('progPct'); if (pp) pp.textContent = pctRound;
+      var pb = $('progBar'); if (pb) pb.style.width = pct.toFixed(1) + '%';
+      var ps = $('progStatus'); if (ps) ps.textContent = pctRound >= 100 ? '已读完' : pctRound < 5 ? '开始阅读' : '阅读中';
+      var active = '';
+      $$('#toc a').forEach(function (a) {
+        var el = $(a.getAttribute('data-t'));
+        if (el && el.getBoundingClientRect().top < 220) active = a.getAttribute('data-t');
+      });
+      $$('#toc a').forEach(function (a) {
+        a.classList.toggle('on', a.getAttribute('data-t') === active);
+      });
+    }, { passive: true });
   }
 
-  const addJustifiedGallery = async (elements, tabs = false) => {
-    if (!elements.length) return
+  if (listEl) {
+    var PS = 10, page = 1;
+    var pagerEl = $('pager'), qEl = $('q'), cntEl = $('postCount'), labelEl = $('cmdLabel');
 
-    const initGallery = async () => {
-      for (const element of elements) {
-        if (btf.isHidden(element) || element.classList.contains('loaded')) continue
-
-        const config = {
-          isButton: element.getAttribute('data-button') === 'true',
-          limit: parseInt(element.getAttribute('data-limit'), 10),
-          firstLimit: parseInt(element.getAttribute('data-first'), 10),
-          tabs
-        }
-
-        const container = element.firstElementChild
-        const content = container.textContent
-        container.textContent = ''
-        try {
-          const data = element.getAttribute('data-type') === 'url' ? await fetchUrl(content) : JSON.parse(content)
-          if (!Array.isArray(data)) throw new TypeError('Gallery data must be an array')
-          runJustifiedGallery(container, data, config)
-          element.classList.add('loaded')
-        } catch (error) {
-          console.error('Gallery data parsing failed:', error)
-        }
+    function render() {
+      var q = qEl.value.trim().toLowerCase();
+      var filtered = POSTS.filter(function (p) {
+        return !q || (p.t + ' ' + p.g + ' ' + p.tags.join(' ') + ' ' + p.s + ' ' + p.d).toLowerCase().indexOf(q) >= 0;
+      });
+      var pages = Math.max(1, Math.ceil(filtered.length / PS));
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      var start = (page - 1) * PS;
+      var slice = filtered.slice(start, start + PS);
+      var html = slice.map(function (p, i) {
+        return '<li class="rise" style="animation-delay:' + (i * 0.045).toFixed(3) + 's">' +
+          '<a href="' + p.u + '" data-idx="' + POSTS.indexOf(p) + '"><span class="date">' + p.d + '</span>' +
+          '<span class="title">' + p.t + ' <span class="arrow">→</span></span>' +
+          '<span class="tag">' + p.g + '</span>' +
+          '<span class="sub">' + p.s + '</span></a></li>';
+      }).join('');
+      if (!slice.length) html = '<li class="empty">没有匹配的文章，换个关键词试试</li>';
+      listEl.innerHTML = html;
+      cntEl.textContent = q ? filtered.length + ' results' : filtered.length + ' entries';
+      labelEl.textContent = q ? 'grep -i "' + qEl.value.trim() + '" ./posts' : 'ls ./posts';
+      var ph = '<button type="button" data-p="prev"' + (page === 1 ? ' disabled' : '') + '>[&lt;]</button>';
+      for (var i = 1; i <= pages; i++) {
+        ph += '<button type="button" data-p="' + i + '"' + (i === page ? ' class="on"' : '') + '>' + i + '</button>';
       }
+      ph += '<button type="button" data-p="next"' + (page === pages ? ' disabled' : '') + '>[&gt;]</button>';
+      ph += '<span class="info">第 ' + page + ' / ' + pages + ' 页</span>';
+      pagerEl.innerHTML = ph;
     }
 
-    if (typeof InfiniteGrid === 'function') {
-      await initGallery()
-    } else {
-      await btf.getScript(GLOBAL_CONFIG.infinitegrid.js)
-      await initGallery()
-    }
-  }
-
-  /**
-   * rightside scroll percent
-   */
-  const rightsideScrollPercent = currentTop => {
-    const scrollPercent = btf.getScrollPercent(currentTop, document.body)
-
-    if (!goUpElement || !scrollPercentElement) return
-    if (scrollPercent < 95) {
-      goUpElement.classList.add('show-percent')
-      scrollPercentElement.textContent = scrollPercent
-    } else {
-      goUpElement.classList.remove('show-percent')
-    }
-  }
-
-  /**
-   * 滾動處理
-   */
-  const scrollFn = () => {
-    const $rightside = document.getElementById('rightside')
-    let initTop = 0
-    const $header = document.getElementById('page-header')
-    const isChatBtn = typeof window.chatBtn !== 'undefined'
-    const isShowPercent = GLOBAL_CONFIG.percent.rightside
-
-    // 檢查文檔高度是否小於視窗高度
-    const checkDocumentHeight = () => {
-      if (document.body.scrollHeight <= window.innerHeight + 56) {
-        $rightside.classList.add('rightside-show')
-        return true
+    qEl.addEventListener('input', function () { page = 1; render(); });
+    $('clr').addEventListener('click', function () { qEl.value = ''; page = 1; render(); qEl.focus(); });
+    pagerEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      var p = b.getAttribute('data-p');
+      if (p === 'prev') page--; else if (p === 'next') page++; else page = parseInt(p, 10);
+      render();
+      var sec = $('posts');
+      window.scrollTo({ top: sec.getBoundingClientRect().top + window.pageYOffset - 92, behavior: 'smooth' });
+    });
+    document.addEventListener('keydown', function (e) {
+      var typing = document.activeElement === qEl;
+      if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault(); qEl.focus(); qEl.select();
+      } else if (e.key === 'Escape' && typing) {
+        qEl.value = ''; page = 1; render(); qEl.blur();
       }
-      return false
+    });
+    render();
+
+    /* ============ 首页覆盖层：文章详情 ============ */
+    var AV = $('articleView');
+    var tocIds = [];
+
+    function openArticle(idx) {
+      if (!AV || idx < 0 || idx >= POSTS.length) return;
+      var p = POSTS[idx];
+      $('crumbTag').textContent = p.g;
+      $('postTitle').textContent = p.t;
+      $('postMeta').innerHTML =
+        '<span class="m">' + p.d + '</span><span class="m">' + p.g + '</span>' +
+        '<span>约 ' + p.words + ' 字</span><span>阅读约 ' + p.read + ' 分钟</span>';
+      var bodyEl = $('postBody');
+      bodyEl.innerHTML = p.c; // 真实正文
+      // 正文缓慢错落浮现（仅前若干元素设延迟，避免长文等待过久）
+      Array.prototype.slice.call(bodyEl.children).forEach(function (el, i) {
+        el.style.animationDelay = (0.2 + Math.min(i, 11) * 0.06).toFixed(3) + 's';
+      });
+      // 从真实正文生成目录
+      tocIds = [];
+      var tocHtml = '';
+      $$('h2,h3', bodyEl).forEach(function (h, i) {
+        var id = 'vsec-' + i;
+        h.id = id;
+        var text = h.textContent.replace(/^\$\s*/, '').replace(/^#\s*/, '').trim();
+        tocIds.push(id);
+        tocHtml += '<a data-t="' + id + '" style="padding-left:' + (h.tagName === 'H3' ? 22 : 10) + 'px">' + text + '</a>';
+      });
+      $('toc').innerHTML = tocHtml || '<a href="javascript:;">本文无小标题</a>';
+      $('postTags').innerHTML = p.tags.length
+        ? p.tags.map(function (t) { return '<span>#' + t + '</span>'; }).join('')
+        : '<span>' + p.g + '</span>';
+      // 上一篇 / 下一篇
+      var prev = POSTS[idx - 1], next = POSTS[idx + 1];
+      $('postNav').innerHTML =
+        (prev ? '<a data-go="' + (idx - 1) + '"><small>← 上一篇</small>' + prev.t + '</a>' : '<a><small>← 上一篇</small>已经是第一篇</a>') +
+        (next ? '<a data-go="' + (idx + 1) + '"><small>下一篇 →</small>' + next.t + '</a>' : '<a><small>下一篇 →</small>已经是最后一篇</a>');
+      // 左栏档案
+      $('fDate').textContent = p.d;
+      $('fCat').textContent = p.g;
+      $('fWords').textContent = '约 ' + p.words + ' 字';
+      $('fRead').textContent = '约 ' + p.read + ' 分钟';
+      $('fViews').textContent = (1280 + idx * 137) + ' 次';
+      $('sideTags').innerHTML = p.tags.length
+        ? p.tags.map(function (t) { return '<a>#' + t + '</a>'; }).join('')
+        : '<a>' + p.g + '</a>';
+      // 快捷跳转
+      var jp = $('jumpPrev'), jn = $('jumpNext');
+      jp.setAttribute('data-go', prev ? (idx - 1) : idx); jp.querySelector('span').textContent = prev ? prev.t : '已是第一篇';
+      jn.setAttribute('data-go', next ? (idx + 1) : idx); jn.querySelector('span').textContent = next ? next.t : '已是最后一篇';
+      // 进度归零
+      $('progPct').textContent = '0'; $('progBar').style.width = '0%';
+      $('progStatus').textContent = '开始阅读'; $('progWords').textContent = '约 ' + p.words + ' 字';
+      $('prog').style.width = '0%';
+      // 相关文章：优先同标签/分类
+      var others = POSTS.filter(function (x, i) {
+        return i !== idx && (x.g === p.g || x.tags.some(function (t) { return p.tags.indexOf(t) >= 0; }));
+      }).slice(0, 2);
+      if (!others.length) others = POSTS.filter(function (x, i) { return i !== idx; }).slice(0, 2);
+      ['rel1', 'rel2'].forEach(function (id, i) {
+        var a = $(id);
+        if (others[i]) { a.textContent = others[i].t; a.setAttribute('data-go', POSTS.indexOf(others[i])); a.style.display = 'block'; }
+        else a.style.display = 'none';
+      });
+      AV.scrollTop = 0;
+      AV.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeArticle() {
+      if (!AV) return;
+      AV.classList.remove('open');
+      document.body.style.overflow = '';
     }
 
-    // find the scroll direction
-    const scrollDirection = currentTop => {
-      const result = currentTop > initTop // true is down & false is up
-      initTop = currentTop
-      return result
-    }
-
-    let flag = ''
-    const scrollTask = btf.rafThrottle(() => {
-      if (checkDocumentHeight()) return
-
-      const currentTop = window.scrollY || document.documentElement.scrollTop
-      const isDown = scrollDirection(currentTop)
-      if (currentTop > 56) {
-        if (flag === '') {
-          $header.classList.add('nav-fixed')
-          $rightside.classList.add('rightside-show')
-        }
-
-        if (isDown) {
-          if (flag !== 'down') {
-            $header.classList.remove('nav-visible')
-            isChatBtn && window.chatBtn.hide()
-            flag = 'down'
-          }
-        } else {
-          if (flag !== 'up') {
-            $header.classList.add('nav-visible')
-            isChatBtn && window.chatBtn.show()
-            flag = 'up'
-          }
-        }
-      } else {
-        flag = ''
-        if (currentTop === 0) {
-          $header.classList.remove('nav-fixed', 'nav-visible')
-        }
-        $rightside.classList.remove('rightside-show')
-      }
-
-      isShowPercent && rightsideScrollPercent(currentTop)
-    })
-
-    checkDocumentHeight()
-    btf.addEventListenerPjax(window, 'scroll', scrollTask, { passive: true })
+    // 点击列表文章打开（真实链接：拦截站内导航，改为覆盖层展示）
+    listEl.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]');
+      if (!a) return;
+      e.preventDefault();
+      var href = a.getAttribute('href');
+      var idx = POSTS.findIndex(function (p) { return p.u === href; });
+      if (idx >= 0) openArticle(idx);
+      else window.location.href = href;
+    });
+    var backTopEl = $('backTop');
+    if (backTopEl) backTopEl.addEventListener('click', closeArticle);
+    $('toc').addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-t]');
+      if (!a) return;
+      var target = $(a.getAttribute('data-t'));
+      if (target) AV.scrollTo({ top: target.offsetTop - 110, behavior: 'smooth' });
+    });
+    AV.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-go]');
+      if (a) { openArticle(parseInt(a.getAttribute('data-go'), 10)); return; }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && AV.classList.contains('open')) closeArticle();
+    });
+    bindProgress(AV, function () { return tocIds; });
   }
 
-  /**
-  * toc, anchor
-  */
-  const scrollFnToDo = $article => {
-    const isToc = GLOBAL_CONFIG_SITE.isToc
-    const isAnchor = GLOBAL_CONFIG.isAnchor
-
-    if (!($article && (isToc || isAnchor))) return
-
-    let $tocLink, $cardToc, autoScrollToc, $tocPercentage, isExpand
-
-    if (isToc) {
-      const $cardTocLayout = document.getElementById('card-toc')
-      $cardToc = $cardTocLayout.querySelector('.toc-content')
-      $tocLink = $cardToc.querySelectorAll('.toc-link')
-      $tocPercentage = $cardTocLayout.querySelector('.toc-percentage')
-      isExpand = $cardToc.classList.contains('is-expand')
-
-      const tocItemClickFn = e => {
-        const target = e.target.closest('.toc-link')
-        if (!target) return
-
-        e.preventDefault()
-        btf.scrollToDest(btf.getEleTop(document.getElementById(decodeURI(target.getAttribute('href')).replace('#', ''))), 300)
-        if (window.innerWidth < 900) {
-          $cardTocLayout.classList.remove('open')
-        }
-      }
-
-      btf.addEventListenerPjax($cardToc, 'click', tocItemClickFn)
-
-      autoScrollToc = item => {
-        const sidebarHeight = $cardToc.clientHeight
-        const itemOffsetTop = item.offsetTop
-        const itemHeight = item.clientHeight
-        const scrollTop = $cardToc.scrollTop
-        const offset = itemOffsetTop - scrollTop
-        const middlePosition = (sidebarHeight - itemHeight) / 2
-
-        if (offset !== middlePosition) {
-          $cardToc.scrollTop = scrollTop + (offset - middlePosition)
-        }
-      }
-
-      $cardToc.style.display = 'block'
-    }
-
-    const $articleList = $article.querySelectorAll('h1,h2,h3,h4,h5,h6')
-    if (!$articleList.length) return
-
-    let activeTocItem = null
-    let activeParentItems = []
-
-    const updateTocUI = currentId => {
-      const encodedAnchor = currentId ? '#' + encodeURI(decodeURI(currentId)) : ''
-      if (isAnchor) btf.updateAnchor(encodedAnchor)
-
-      if (!isToc) return
-
-      if (activeTocItem) activeTocItem.classList.remove('active')
-      activeParentItems.forEach(i => i.classList.remove('active'))
-      activeParentItems = []
-
-      if (!currentId) {
-        activeTocItem = null
-        return
-      }
-
-      const targetLink = Array.from($tocLink).find(link => {
-        const href = link.getAttribute('href')
-        if (!href) return false
-        return decodeURI(href).replace('#', '') === decodeURI(currentId)
-      })
-
-      if (!targetLink) return
-
-      targetLink.classList.add('active')
-      activeTocItem = targetLink
-      setTimeout(() => autoScrollToc(targetLink), 0)
-
-      if (!isExpand) {
-        let parent = targetLink.parentNode
-        while (!parent.matches('.toc')) {
-          if (parent.matches('li')) {
-            parent.classList.add('active')
-            activeParentItems.push(parent)
-          }
-          parent = parent.parentNode
-        }
-      }
-    }
-
-    const observerOptions = {
-      root: null,
-      rootMargin: '-60px 0px -80% 0px',
-      threshold: 0
-    }
-
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          updateTocUI(entry.target.id)
-        }
-      })
-    }, observerOptions)
-
-    $articleList.forEach(ele => observer.observe(ele))
-
-    const scrollHandler = btf.rafThrottle(() => {
-      const currentTop = window.scrollY || document.documentElement.scrollTop
-
-      if (isToc && GLOBAL_CONFIG.percent.toc) {
-        $tocPercentage.textContent = btf.getScrollPercent(currentTop, $article, false)
-      }
-
-      if (currentTop === 0) {
-        updateTocUI('')
-      } else if (currentTop + window.innerHeight >= document.documentElement.scrollHeight - 10) {
-        const lastHeader = $articleList[$articleList.length - 1]
-        updateTocUI(lastHeader.id)
-      }
-    })
-
-    btf.addEventListenerPjax(window, 'scroll', scrollHandler, { passive: true })
-
-    btf.addGlobalFn('pjaxSendOnce', () => {
-      observer.disconnect()
-    })
+  /* ============ 独立文章页：进度条 + 目录 ============ */
+  var standalone = document.querySelector('.article-view.standalone');
+  if (standalone) {
+    var tocEl = $('toc');
+    if (tocEl) tocEl.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-t]');
+      if (!a) return;
+      var t = $(a.getAttribute('data-t'));
+      if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 110, behavior: 'smooth' });
+    });
+    bindStandaloneProgress(standalone);
   }
 
-  const handleThemeChange = mode => {
-    const globalFn = window.globalFn || {}
-    const themeChange = globalFn.themeChange
-    if (!themeChange) return
-
-    Object.keys(themeChange).forEach(key => {
-      const fn = themeChange[key]
-      if (typeof fn !== 'function') return
-
-      if (['disqus', 'disqusjs'].includes(key)) {
-        setTimeout(() => fn(mode), 300)
-      } else {
-        fn(mode)
-      }
-    })
+  /* ============ 阅读进度（覆盖层：容器滚动） ============ */
+  function bindProgress(container, getTocIds) {
+    container.addEventListener('scroll', function () {
+      var max = container.scrollHeight - container.clientHeight;
+      var pct = max > 0 ? (container.scrollTop / max * 100) : 100;
+      updateProgress(pct);
+      highlightToc(getTocIds(), function (id) { return $(id); });
+    }, { passive: true });
   }
 
-  /**
-   * Rightside
-   */
-  const rightSideFn = {
-    readmode: () => { // read mode
-      if (document.querySelector('.exit-readmode')) return
-      const $body = document.body
-      const newEle = document.createElement('button')
-
-      const exitReadMode = () => {
-        $body.classList.remove('read-mode')
-        newEle.remove()
-        newEle.removeEventListener('click', exitReadMode)
-      }
-
-      $body.classList.add('read-mode')
-      newEle.type = 'button'
-      newEle.className = 'exit-readmode'
-      newEle.innerHTML = '<i class="fas fa-sign-out-alt"></i>'
-      newEle.addEventListener('click', exitReadMode)
-      $body.appendChild(newEle)
-      btf.addGlobalFn('pjaxSendOnce', exitReadMode, 'exitReadMode')
-    },
-    darkmode: () => { // switch between light and dark mode
-      const willChangeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
-      if (willChangeMode === 'dark') {
-        btf.activateDarkMode()
-        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.day_to_night)
-      } else {
-        btf.activateLightMode()
-        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.night_to_day)
-      }
-      btf.saveToLocal.set('theme', willChangeMode, 2)
-      handleThemeChange(willChangeMode)
-    },
-    'rightside-config': item => { // Show or hide rightside-hide-btn
-      const hideLayout = item.firstElementChild
-      if (hideLayout.classList.contains('show')) {
-        hideLayout.classList.add('status')
-        setTimeout(() => {
-          hideLayout.classList.remove('status')
-        }, 300)
-      }
-
-      hideLayout.classList.toggle('show')
-    },
-    'go-up': () => { // Back to top
-      btf.scrollToDest(0, 500)
-    },
-    'hide-aside-btn': () => { // Hide aside
-      const $htmlDom = document.documentElement.classList
-      const saveStatus = $htmlDom.contains('hide-aside') ? 'show' : 'hide'
-      btf.saveToLocal.set('aside-status', saveStatus, 2)
-      $htmlDom.toggle('hide-aside')
-    },
-    'mobile-toc-button': (p, item) => { // Show mobile toc
-      const tocEle = document.getElementById('card-toc')
-      tocEle.style.transition = 'transform 0.3s ease-in-out'
-
-      const tocEleHeight = tocEle.clientHeight
-      const btData = item.getBoundingClientRect()
-
-      const tocEleBottom = window.innerHeight - btData.bottom - 30
-      if (tocEleHeight > tocEleBottom) {
-        tocEle.style.transformOrigin = `right ${tocEleHeight - tocEleBottom - btData.height / 2}px`
-      }
-
-      tocEle.classList.toggle('open')
-      tocEle.addEventListener('transitionend', () => {
-        tocEle.style.cssText = ''
-      }, { once: true })
-    },
-    'chat-btn': () => { // Show chat
-      window.chatBtnFn()
-    },
-    translateLink: () => { // switch between traditional and simplified chinese
-      window.translateFn.translatePage()
-    }
+  /* ============ 阅读进度（独立页：窗口滚动） ============ */
+  function bindStandaloneProgress(container) {
+    window.addEventListener('scroll', function () {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      var pct = max > 0 ? (h.scrollTop / max * 100) : 100;
+      updateProgress(pct);
+      highlightToc($$('#toc a').map(function (a) { return a.getAttribute('data-t'); }), function (id) { return $(id); });
+    }, { passive: true });
   }
 
-  document.getElementById('rightside').addEventListener('click', e => {
-    const $target = e.target.closest('[id]')
-    if ($target && rightSideFn[$target.id]) {
-      rightSideFn[$target.id](e.currentTarget, $target)
-    }
-  })
-
-  /**
-   * menu
-   * 側邊欄sub-menu 展開/收縮
-   */
-  const clickFnOfSubMenu = () => {
-    const handleClickOfSubMenu = e => {
-      const target = e.target.closest('.site-page.group')
-      if (!target) return
-      target.classList.toggle('hide')
-    }
-
-    const menusItems = document.querySelector('#sidebar-menus .menus_items')
-    menusItems && menusItems.addEventListener('click', handleClickOfSubMenu)
+  function updateProgress(pct) {
+    var r = Math.round(pct);
+    if ($('prog')) $('prog').style.width = pct.toFixed(1) + '%';
+    if ($('progPct')) $('progPct').textContent = r;
+    if ($('progBar')) $('progBar').style.width = pct.toFixed(1) + '%';
+    if ($('progStatus')) $('progStatus').textContent = r >= 100 ? '已读完' : r < 5 ? '开始阅读' : '阅读中';
   }
 
-  /**
-   * 手机端目录点击
-   */
-  const openMobileMenu = () => {
-    const toggleMenu = document.getElementById('toggle-menu')
-    if (!toggleMenu) return
-    btf.addEventListenerPjax(toggleMenu, 'click', () => { sidebarFn.open() })
+  function highlightToc(ids, resolver) {
+    if (!ids || !ids.length) return;
+    var active = ids[0];
+    ids.forEach(function (id) {
+      var el = resolver(id);
+      if (el && el.getBoundingClientRect().top < 220) active = id;
+    });
+    $$('#toc a').forEach(function (a) {
+      a.classList.toggle('on', a.getAttribute('data-t') === active);
+    });
   }
-
-  /**
- * 複製時加上版權信息
- */
-  const addCopyright = () => {
-    const { limitCount, languages } = GLOBAL_CONFIG.copyright
-
-    const handleCopy = e => {
-      e.preventDefault()
-      const copyFont = window.getSelection(0).toString()
-      let textFont = copyFont
-      if (copyFont.length > limitCount) {
-        textFont = `${copyFont}\n\n\n${languages.author}\n${languages.link}${window.location.href}\n${languages.source}\n${languages.info}`
-      }
-      if (e.clipboardData) {
-        return e.clipboardData.setData('text', textFont)
-      } else {
-        return window.clipboardData.setData('text', textFont)
-      }
-    }
-
-    document.body.addEventListener('copy', handleCopy)
-  }
-
-  /**
-   * 網頁運行時間
-   */
-  const addRuntime = () => {
-    const $runtimeCount = document.getElementById('runtimeshow')
-    if ($runtimeCount) {
-      const publishDate = $runtimeCount.getAttribute('data-publishDate')
-      $runtimeCount.textContent = `${btf.diffDate(publishDate)} ${GLOBAL_CONFIG.runtime}`
-    }
-  }
-
-  /**
-   * 最後一次更新時間
-   */
-  const addLastPushDate = () => {
-    const $lastPushDateItem = document.getElementById('last-push-date')
-    if ($lastPushDateItem) {
-      const lastPushDate = $lastPushDateItem.getAttribute('data-lastPushDate')
-      $lastPushDateItem.textContent = btf.diffDate(lastPushDate, true)
-    }
-  }
-
-  /**
-   * table overflow
-   */
-  const addTableWrap = $article => {
-    const $table = $article.querySelectorAll('table')
-    if (!$table.length) return
-
-    $table.forEach(item => {
-      if (!item.closest('.highlight')) {
-        btf.wrap(item, 'div', { class: 'table-wrap' })
-      }
-    })
-  }
-
-  const clickFnOfTagHide = $article => {
-    const hideButtons = $article.querySelectorAll('.hide-button')
-    if (!hideButtons.length) return
-
-    const handleClickOfTagHide = e => {
-      const button = e.target.closest('.hide-button')
-      if (!button) return
-      button.classList.add('open')
-      addJustifiedGallery(button.nextElementSibling.querySelectorAll('.gallery-container'))
-    }
-
-    btf.addEventListenerPjax($article, 'click', handleClickOfTagHide)
-  }
-
-  const tabsFn = $article => {
-    if (!$article.querySelector('.tabs')) return
-
-    const setActiveClass = (elements, activeIndex) => {
-      elements.forEach((el, index) => el.classList.toggle('active', index === activeIndex))
-    }
-
-    const handleClick = e => {
-      const tabsRoot = e.target.closest('.tabs')
-      if (!tabsRoot) return
-
-      const navContainer = tabsRoot.firstElementChild
-      const toTopContainer = tabsRoot.lastElementChild
-
-      if (navContainer.contains(e.target)) {
-        const target = e.target.closest('button')
-        if (!target || target.classList.contains('active')) return
-
-        const navItems = [...navContainer.children]
-        const tabContents = [...navContainer.nextElementSibling.children]
-        const indexOfButton = navItems.indexOf(target)
-        setActiveClass(navItems, indexOfButton)
-        navContainer.classList.remove('no-default')
-        setActiveClass(tabContents, indexOfButton)
-        addJustifiedGallery(tabContents[indexOfButton].querySelectorAll('.gallery-container'), true)
-        return
-      }
-
-      if (toTopContainer.contains(e.target) && e.target.closest('button')) {
-        btf.scrollToDest(btf.getEleTop(tabsRoot), 300)
-      }
-    }
-
-    btf.addEventListenerPjax($article, 'click', handleClick)
-  }
-
-  const toggleCardCategory = () => {
-    const cardCategory = document.querySelector('#aside-cat-list.expandBtn')
-    if (!cardCategory) return
-
-    const handleToggleBtn = e => {
-      const target = e.target
-      if (target.nodeName === 'I') {
-        e.preventDefault()
-        target.parentNode.classList.toggle('expand')
-      }
-    }
-    btf.addEventListenerPjax(cardCategory, 'click', handleToggleBtn, true)
-  }
-
-  const addPostOutdateNotice = () => {
-    const ele = document.getElementById('post-outdate-notice')
-    if (!ele) return
-
-    const { limitDay, messagePrev, messageNext, postUpdate } = JSON.parse(ele.getAttribute('data'))
-    const diffDay = btf.diffDate(postUpdate)
-    if (diffDay >= limitDay) {
-      ele.textContent = `${messagePrev} ${diffDay} ${messageNext}`
-      ele.hidden = false
-    }
-  }
-
-  const lazyloadImg = () => {
-    window.lazyLoadInstance = new LazyLoad({
-      elements_selector: 'img',
-      threshold: 0,
-      data_src: 'lazy-src'
-    })
-
-    btf.addGlobalFn('pjaxComplete', () => {
-      window.lazyLoadInstance.update()
-    }, 'lazyload')
-  }
-
-  const relativeDate = selector => {
-    selector.forEach(item => {
-      item.textContent = btf.diffDate(item.getAttribute('datetime'), true)
-      item.style.display = 'inline'
-    })
-  }
-
-  const justifiedIndexPostUI = () => {
-    const recentPostsElement = document.getElementById('recent-posts')
-    if (!(recentPostsElement && recentPostsElement.classList.contains('masonry'))) return
-
-    const init = () => {
-      const masonryItem = new InfiniteGrid.MasonryInfiniteGrid('.recent-post-items', {
-        gap: { horizontal: 10, vertical: 20 },
-        useTransform: true,
-        useResizeObserver: true
-      })
-      masonryItem.renderItems()
-      btf.addGlobalFn('pjaxCompleteOnce', () => { masonryItem.destroy() }, 'removeJustifiedIndexPostUI')
-    }
-
-    typeof InfiniteGrid === 'function' ? init() : btf.getScript(`${GLOBAL_CONFIG.infinitegrid.js}`).then(init)
-  }
-
-  const unRefreshFn = () => {
-    const resizeHandler = btf.rafThrottle(() => {
-      adjustMenu(false)
-      if (mobileSidebarOpen && btf.isHidden(document.getElementById('toggle-menu'))) {
-        sidebarFn.close()
-      }
-    })
-    window.addEventListener('resize', resizeHandler, { passive: true })
-
-    const menuMask = document.getElementById('menu-mask')
-    menuMask && menuMask.addEventListener('click', () => { sidebarFn.close() })
-
-    clickFnOfSubMenu()
-    GLOBAL_CONFIG.islazyloadPlugin && lazyloadImg()
-    GLOBAL_CONFIG.copyright !== undefined && addCopyright()
-
-    if (GLOBAL_CONFIG.autoDarkmode) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-        if (btf.saveToLocal.get('theme') !== undefined) return
-        e.matches ? handleThemeChange('dark') : handleThemeChange('light')
-      })
-    }
-  }
-
-  const forPostFn = () => {
-    const $article = document.getElementById('article-container')
-    if (!$article || $article.querySelector('.hbe-container')) return
-
-    addHighlightTool($article)
-    addPhotoFigcaption($article)
-    addJustifiedGallery($article.querySelectorAll('.gallery-container'))
-    runLightbox($article)
-    scrollFnToDo($article)
-    addTableWrap($article)
-    clickFnOfTagHide($article)
-    tabsFn($article)
-  }
-
-  const refreshFn = () => {
-    initAdjust()
-    goUpElement = document.getElementById('go-up')
-    scrollPercentElement = goUpElement?.querySelector('.scroll-percent')
-
-    justifiedIndexPostUI()
-
-    if (GLOBAL_CONFIG_SITE.pageType === 'post') {
-      addPostOutdateNotice()
-      GLOBAL_CONFIG.relativeDate.post && relativeDate(document.querySelectorAll('#post-meta time'))
-    } else {
-      GLOBAL_CONFIG.relativeDate.homepage && relativeDate(document.querySelectorAll('#recent-posts time'))
-      GLOBAL_CONFIG.runtime && addRuntime()
-      addLastPushDate()
-      toggleCardCategory()
-    }
-
-    GLOBAL_CONFIG_SITE.pageType === 'home' && scrollDownInIndex()
-    scrollFn()
-
-    if (GLOBAL_CONFIG_SITE.pageType !== 'shuoshuo') {
-      forPostFn()
-      btf.switchComments(document)
-    }
-
-    openMobileMenu()
-  }
-
-  btf.addGlobalFn('pjaxComplete', refreshFn, 'refreshFn')
-  refreshFn()
-  unRefreshFn()
-
-  // 處理 hexo-blog-encrypt 事件
-  window.addEventListener('hexo-blog-decrypt', e => {
-    forPostFn()
-    if (window.translateFn && typeof window.translateFn.translateInitialization === 'function') {
-      window.translateFn.translateInitialization()
-    }
-
-    const encryptFn = window.globalFn && window.globalFn.encrypt ? window.globalFn.encrypt : {}
-    Object.values(encryptFn).forEach(fn => {
-      fn()
-    })
-  })
-
-  document.addEventListener('shuoshuo:rendered', forPostFn)
-})
+})();
