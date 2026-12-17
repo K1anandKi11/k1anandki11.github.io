@@ -352,3 +352,48 @@ aside .side-h::before{content:'$ ';color:var(--orange)}
   .post-body>*{opacity:1}
   body::before,body::after,.sparks{display:none}
 }
+
+/* ---------- 移动端适配（放在最后，覆盖上面的窄屏隐藏规则） ---------- */
+@media(max-width:760px){
+  html{zoom:1} /* 取消桌面端的整体等比放大，避免窄屏被二次压缩 */
+
+  .nav{position:sticky;top:0;padding:11px 16px;gap:8px;flex-wrap:wrap}
+  .nav .brand{font-size:12px}
+  .nav .links{gap:12px;flex-wrap:wrap;font-size:11.5px}
+  .bar{margin:12px 16px 0;padding:10px 12px;font-size:11px}
+  .article-view .inner{padding:0 16px}
+
+  /* 三栏堆叠为单列，侧栏内容不再丢弃 */
+  .layout{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px 16px}
+  .article-layout{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px 0}
+  .layout > main,.article-layout > main{min-width:0} /* 长代码块只在其内部横向滚动，不撑破整页 */
+  aside{position:static}
+  .layout aside.left,.layout aside.right,.article-layout aside.right{display:block}
+  .widget{padding:14px;margin-bottom:0}
+
+  /* 左栏：作者卡横向紧凑 */
+  .profile{display:grid;grid-template-columns:48px 1fr;gap:0 12px;text-align:left;align-items:center;padding:14px}
+  .profile .ava{width:48px;height:48px;margin:0;grid-row:1/3;font-size:18px}
+  .profile .nm{font-size:13.5px}
+  .profile .bio-s{margin-top:3px;font-size:11px}
+  .stats .num{font-size:18px}
+
+  /* 中栏：文章行改为「日期 / 标题+标签 / 摘要」三行，标题拿满宽度 */
+  .posts a{grid-template-columns:1fr auto;column-gap:8px;row-gap:3px;padding:12px 4px}
+  .posts .date{grid-column:1/-1;grid-row:auto;font-size:10px}
+  .posts .title{grid-column:1;grid-row:auto;font-size:13.5px}
+  .posts .tag{grid-column:2;grid-row:2;font-size:10px}
+  .posts .sub{grid-column:1/-1;grid-row:auto;font-size:11px}
+  .sec-h{font-size:12px}
+  .search input{font-size:12px}
+
+  /* 右栏 / 详情页 / 页脚 */
+  .heat .grid{gap:2px}
+  .ac-stats{gap:14px;flex-wrap:wrap}
+  .post-nav{grid-template-columns:1fr}
+  .foot{padding:18px 16px 28px;font-size:10.5px}
+}
+@media(max-width:420px){
+  .nav{justify-content:flex-start}
+  .nav .links{width:100%;justify-content:space-between;gap:6px} /* 小屏导航两行，链接均分不裁切 */
+}
